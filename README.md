@@ -44,7 +44,7 @@ cd Password-Strength-Analyzer
 ```bash
 npm install          # Install dependencies
 npm run dev          # Start dev server (hot reload)
-npm test             # Run all 111 tests (Vitest)
+npm test             # Run all 112 tests (Vitest)
 npm run test:watch   # Watch mode
 npm run build        # Production build → dist/
 npm run preview      # Preview production build
@@ -84,7 +84,7 @@ Password-Strength-Analyzer/
 ├── tests/
 │   ├── estimator.test.js             # Estimator + 256-cap + Unicode tests (17)
 │   ├── blocklist.test.js             # Local blocklist lookup tests (10)
-│   ├── patterns.test.js              # Custom pattern + emoji repeat tests (16)
+│   ├── patterns.test.js              # Custom pattern + emoji repeat tests (17)
 │   ├── scoring.test.js               # Scoring, Legacy vs NIST & entropy tests (44)
 │   ├── passphraseGenerator.test.js   # CSPRNG rejection-sampling & fail-closed tests (6)
 │   └── integration.test.js           # Pipeline, Worker guard, DOM, CSP & privacy audit (18)
@@ -152,11 +152,11 @@ When a password matches the Top-10K common password list, the display score is *
 |---|---|:-:|
 | `estimator.test.js` | Core zxcvbn-ts wrapper + 256 code-point bound | 17 |
 | `blocklist.test.js` | Local blocklist lookup | 10 |
-| `patterns.test.js` | Custom pattern & Unicode detection | 16 |
+| `patterns.test.js` | Custom pattern & Unicode detection | 17 |
 | `scoring.test.js` | Score mapping, Legacy vs NIST, entropy & advice | 44 |
 | `passphraseGenerator.test.js` | CSPRNG rejection sampling & fail-closed behavior | 6 |
 | `integration.test.js` | Pipeline, Worker controller, DOM, CSP & privacy audit | 18 |
-| **Total** | | **111** |
+| **Total** | | **112** |
 
 ---
 

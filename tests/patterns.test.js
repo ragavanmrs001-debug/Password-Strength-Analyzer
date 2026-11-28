@@ -5,6 +5,8 @@
  * Owner: Member 3
  */
 
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { detectCustomPatterns } from '../src/engine/patternDetector.js';
 
@@ -111,5 +113,20 @@ describe('detectCustomPatterns', () => {
     const findings = detectCustomPatterns('qwertyabcd');
     expect(findings.some((f) => f.id === 'keyboard-walk')).toBe(true);
     expect(findings.some((f) => f.id === 'sequential-run')).toBe(true);
+  });
+
+  it('stays in sync with every pattern documented in public/data/keyboard-patterns.json', () => {
+    const raw = fs.readFileSync(
+      path.resolve(process.cwd(), 'public/data/keyboard-patterns.json'),
+      'utf-8',
+    );
+    const json = JSON.parse(raw);
+    for (const pat of json.patterns) {
+      const findings = detectCustomPatterns(pat);
+      expect(
+        findings.some((f) => f.id === 'keyboard-walk'),
+        `Pattern "${pat}" from keyboard-patterns.json must trigger keyboard-walk`,
+      ).toBe(true);
+    }
   });
 });

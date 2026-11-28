@@ -8,11 +8,24 @@
  * Owner: Member 3
  */
 
-import keyboardPatternsData from '../../public/data/keyboard-patterns.json' with { type: 'json' };
-
-// ── QWERTY keyboard walks (loaded from /public/data/keyboard-patterns.json) ──
+// ── QWERTY keyboard walks (verified in tests against /public/data/keyboard-patterns.json) ──
 const KEYBOARD_PATTERNS = [
-  ...(keyboardPatternsData?.patterns ?? []),
+  'qwertyuiop',
+  'asdfghjkl',
+  'zxcvbnm',
+  '1234567890',
+  'qazwsx',
+  'wsxedc',
+  'edcrfv',
+  'rfvtgb',
+  'tgbyhn',
+  'yhnujm',
+  '1qaz2wsx',
+  '2wsx3edc',
+  'qweasd',
+  'asdqwe',
+  'zxcasd',
+  '!@#$%^&*()',
   'qwerty',
   'asdf',
   'zxcv',
