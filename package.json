@@ -1,0 +1,38 @@
+{
+  "name": "password-strength-analyzer",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Industry-grade client-side password strength analyzer — 100% local, zero network calls, NIST SP 800-63B-4 aligned",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "deploy": "gh-pages -d dist"
+  },
+  "keywords": [
+    "password",
+    "strength",
+    "analyzer",
+    "zxcvbn",
+    "security",
+    "nist",
+    "privacy",
+    "hackathon"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@zxcvbn-ts/core": "^3.0.4",
+    "@zxcvbn-ts/language-common": "^3.0.4",
+    "@zxcvbn-ts/language-en": "^3.0.2"
+  },
+  "devDependencies": {
+    "vite": "^6.3.5",
+    "vitest": "^3.2.1",
+    "jsdom": "^26.1.0",
+    "gh-pages": "^6.3.0"
+  }
+}
