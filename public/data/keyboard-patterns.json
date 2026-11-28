@@ -1,0 +1,27 @@
+{
+  "description": "Common QWERTY keyboard walk patterns and numpad sequences used for custom pattern detection. Source: documented from standard US QWERTY layout analysis.",
+  "version": "1.0.0",
+  "patterns": [
+    "qwertyuiop",
+    "asdfghjkl",
+    "zxcvbnm",
+    "1234567890",
+    "qazwsx",
+    "wsxedc",
+    "edcrfv",
+    "rfvtgb",
+    "tgbyhn",
+    "yhnujm",
+    "1qaz2wsx",
+    "2wsx3edc",
+    "qweasd",
+    "asdqwe",
+    "zxcasd",
+    "!@#$%^&*()"
+  ],
+  "notes": [
+    "Reversed patterns are computed at runtime for bidirectional matching.",
+    "Minimum match length is 4 consecutive characters.",
+    "Only used for advisory findings — does not override zxcvbn-ts core scoring."
+  ]
+}
