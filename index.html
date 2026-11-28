@@ -5,16 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Industry-grade password strength analyzer — 100% local, zero network calls, NIST SP 800-63B-4 aligned" />
     <meta name="theme-color" content="#0f172a" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self'; worker-src 'self' blob:; connect-src 'self';" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'; worker-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';" />
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔐</text></svg>" />
     <title>Password Strength Analyzer</title>
   </head>
   <body>
     <!-- Skip-to-content link for keyboard/screen-reader users -->
     <a href="#password-input" class="skip-link">Skip to password input</a>
+
+    <!-- Polite ARIA live region for settled verdict announcements -->
+    <div id="a11y-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
     <div id="app">
       <!-- Header -->
@@ -24,22 +24,27 @@
             <span class="logo-icon" aria-hidden="true">🔐</span>
             <div>
               <h1 class="app-title">Password Strength Analyzer</h1>
-              <p class="app-subtitle">Industry-Grade Security Assessment</p>
+              <p class="app-subtitle">Pattern-Aware · NIST SP 800-63B-4</p>
             </div>
           </div>
           <div class="privacy-badge" role="status">
             <span class="privacy-dot" aria-hidden="true"></span>
-            <span>100% Local — Your password never leaves your browser</span>
+            <span>100% Local · RAM Only · Zero Tracking</span>
           </div>
         </div>
       </header>
 
       <!-- Main Content -->
       <main class="main-content">
-        <!-- Password Input Section -->
+        <!-- Zone 1: Hero Input & Live Demo Scenarios -->
         <section class="card input-card" aria-labelledby="input-heading">
-          <h2 id="input-heading" class="card-title">Test Your Password</h2>
-          <p class="card-description">Enter any password to see a detailed strength analysis. Nothing is saved or transmitted.</p>
+          <div class="input-header-row">
+            <div>
+              <h2 id="input-heading" class="card-title">Test Any Password or Passphrase</h2>
+              <p class="card-description">See why legacy character rules mislead — analyzed locally in a Web Worker.</p>
+            </div>
+            <span id="input-length-pill" class="length-pill mono" aria-live="polite">0 chars</span>
+          </div>
 
           <div class="input-wrapper">
             <label for="password-input" class="sr-only">Enter a password to test</label>
@@ -47,7 +52,7 @@
               id="password-input"
               type="password"
               class="password-input"
-              placeholder="Type or paste a password…"
+              placeholder="Type or paste any password or passphrase…"
               autocomplete="off"
               autocorrect="off"
               autocapitalize="off"
@@ -82,7 +87,31 @@
               </svg>
             </button>
           </div>
-          <p id="input-hint" class="input-hint">Supports any length (64+ chars), spaces, Unicode, and emojis</p>
+
+          <p id="input-hint" class="input-hint">Supports 64+ chars, leading/trailing spaces, Unicode, and emojis without trimming.</p>
+
+          <!-- 1-Click Live Demo Scenarios -->
+          <div class="demo-bar" role="group" aria-label="Live demo scenarios">
+            <span class="demo-bar-label">Try a demo case:</span>
+            <div class="demo-pills">
+              <button type="button" class="demo-pill" data-preset="P@ssw0rd1!">
+                <span class="pill-tag pill-trap">Trap</span>
+                <span>P@ssw0rd1!</span>
+              </button>
+              <button type="button" class="demo-pill" data-preset="123456">
+                <span class="pill-tag pill-leak">Leak</span>
+                <span>123456</span>
+              </button>
+              <button type="button" class="demo-pill" data-preset="qwertyuiop">
+                <span class="pill-tag pill-walk">Walk</span>
+                <span>qwertyuiop</span>
+              </button>
+              <button type="button" class="demo-pill" data-preset="correct horse battery staple coffee">
+                <span class="pill-tag pill-nist">NIST</span>
+                <span>Long Passphrase</span>
+              </button>
+            </div>
+          </div>
         </section>
 
         <!-- Neutral Empty State -->
@@ -94,21 +123,27 @@
             </svg>
           </div>
           <h2 class="neutral-title">Ready to Analyze</h2>
-          <p class="neutral-text">Type a password above to see how strong it is, why, and how to improve it.</p>
+          <p class="neutral-text">Type above or pick a 1-click demo case to see why complex-looking passwords like <code class="mono">P@ssw0rd1!</code> fail while long passphrases win.</p>
         </section>
 
         <!-- Error State (hidden by default) -->
         <section id="error-state" class="card error-card hidden" role="alert">
-          <div class="error-icon" aria-hidden="true">⚠️</div>
+          <div class="error-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="12"></line>
+              <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+          </div>
           <h2 class="error-title">Analysis Unavailable</h2>
           <p id="error-message" class="error-text">Something went wrong. Please try again.</p>
         </section>
 
         <!-- Results Container (hidden by default) -->
         <div id="results-container" class="results-grid hidden">
-          <!-- Score Card -->
+          <!-- Zone 2A: Score + Entropy Reality Check -->
           <section class="card score-card" aria-labelledby="score-heading">
-            <h2 id="score-heading" class="card-title">Strength Score</h2>
+            <h2 id="score-heading" class="card-title">Strength Verdict &amp; Entropy Reality Check</h2>
             <div class="score-display">
               <div class="score-meter-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Password strength">
                 <div id="score-meter-fill" class="score-meter-fill"></div>
@@ -120,9 +155,10 @@
               </div>
               <div id="score-category" class="category-badge">—</div>
             </div>
+
             <div class="score-meta">
               <div class="meta-item">
-                <span class="meta-label">Estimator Score</span>
+                <span class="meta-label">Pattern Model (0–4)</span>
                 <span id="estimator-score" class="meta-value">— / 4</span>
               </div>
               <div class="meta-item">
@@ -130,14 +166,84 @@
                 <span id="guess-count" class="meta-value mono">—</span>
               </div>
               <div class="meta-item">
-                <span class="meta-label">Guess Bits</span>
+                <span class="meta-label">Model Guess Bits</span>
                 <span id="guess-bits" class="meta-value mono">—</span>
               </div>
             </div>
-            <p class="score-disclaimer">This score is a strength index based on pattern analysis — not a safety guarantee.</p>
+
+            <!-- Naive vs Effective Entropy Comparison -->
+            <div class="entropy-panel" aria-label="Naive versus pattern-aware entropy comparison">
+              <div class="entropy-header">
+                <span class="entropy-title">Naive Brute-Force Math vs. Pattern-Aware Reality</span>
+                <span id="entropy-delta-badge" class="entropy-delta-badge">No pattern collapse</span>
+              </div>
+              <div class="entropy-row">
+                <div class="entropy-label-group">
+                  <span class="entropy-label">Naive Charset Formula <span class="entropy-sub">(assumes random)</span></span>
+                  <span id="naive-entropy-value" class="entropy-value mono">0 bits</span>
+                </div>
+                <div class="entropy-track">
+                  <div id="naive-entropy-bar" class="entropy-bar entropy-bar-naive"></div>
+                </div>
+              </div>
+              <div class="entropy-row">
+                <div class="entropy-label-group">
+                  <span class="entropy-label">Pattern-Aware Effective <span class="entropy-sub">(zxcvbn-ts guess log₂)</span></span>
+                  <span id="effective-entropy-value" class="entropy-value mono">0 bits</span>
+                </div>
+                <div class="entropy-track">
+                  <div id="effective-entropy-bar" class="entropy-bar entropy-bar-effective"></div>
+                </div>
+              </div>
+            </div>
+
+            <p class="score-disclaimer">Score is a pattern-based strength index (not Shannon entropy or a safety guarantee).</p>
           </section>
 
-          <!-- Crack Times Card -->
+          <!-- Zone 2B: Old Rules vs. Modern NIST Reality -->
+          <section class="card comparison-card" aria-labelledby="comparison-heading">
+            <div class="comparison-header">
+              <h2 id="comparison-heading" class="card-title">Old Rules vs. Modern NIST Reality</h2>
+              <span id="legacy-verdict" class="divergence-pill">—</span>
+            </div>
+
+            <div id="legacy-divergence-banner" class="divergence-banner" data-mismatch="moderate">
+              <p id="legacy-divergence-msg">Enter a password to compare legacy rules with modern NIST analysis.</p>
+            </div>
+
+            <div class="comparison-columns">
+              <div class="comparison-col">
+                <div class="col-header">
+                  <h3>Legacy Regex Checklist</h3>
+                  <span id="legacy-rules-count" class="col-badge mono">0 / 5</span>
+                </div>
+                <ul id="legacy-rules-list" class="legacy-rules-list"></ul>
+              </div>
+
+              <div class="comparison-col">
+                <div class="col-header">
+                  <h3>NIST SP 800-63B-4 Lens</h3>
+                  <span id="nist-modern-score" class="col-badge mono">0 / 100</span>
+                </div>
+                <dl class="nist-summary-list">
+                  <div class="nist-summary-row">
+                    <dt>Local SecLists 10K Check</dt>
+                    <dd id="nist-blocklist-status" class="mono">—</dd>
+                  </div>
+                  <div class="nist-summary-row">
+                    <dt>Length Compliance</dt>
+                    <dd id="nist-length-tier" class="mono">—</dd>
+                  </div>
+                  <div class="nist-summary-row">
+                    <dt>Forced Symbol Penalty</dt>
+                    <dd class="mono nist-good">None (NIST aligned)</dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
+          </section>
+
+          <!-- Zone 3A: Attack Time Estimates -->
           <section class="card crack-card" aria-labelledby="crack-heading">
             <h2 id="crack-heading" class="card-title">
               <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -146,7 +252,7 @@
               </svg>
               Attack Time Estimates
             </h2>
-            <p class="card-description">How long it would take to crack under different attack scenarios:</p>
+            <p class="card-description">Estimated cracking duration across 4 attacker scenarios:</p>
             <div class="crack-grid">
               <div class="crack-item">
                 <span class="crack-label">Online (rate-limited)</span>
@@ -167,7 +273,35 @@
             </div>
           </section>
 
-          <!-- Warnings Card -->
+          <!-- Zone 3B: Contextual Breakdown + NIST Benchmark -->
+          <section class="card context-card" aria-labelledby="context-heading">
+            <div class="context-header">
+              <h2 id="context-heading" class="card-title">Contextual Breakdown</h2>
+              <span class="context-note-pill">Info Only — Not Penalized</span>
+            </div>
+            <div id="context-chips" class="context-chips"></div>
+            <div class="context-stats">
+              <div class="context-stat">
+                <span class="meta-label">Words</span>
+                <span id="context-words" class="meta-value mono">0</span>
+              </div>
+              <div class="context-stat">
+                <span class="meta-label">Charset Pool</span>
+                <span id="context-pool" class="meta-value mono">0</span>
+              </div>
+            </div>
+
+            <div class="nist-benchmarks" aria-label="NIST SP 800-63B-4 length benchmarks">
+              <h3 class="benchmark-heading">NIST SP 800-63B-4 Length Benchmarks</h3>
+              <div class="milestone-row">
+                <span id="nist-milestone-8" class="milestone-pill">8+ MFA Min</span>
+                <span id="nist-milestone-15" class="milestone-pill">15+ Single-Factor Min</span>
+                <span id="nist-milestone-64" class="milestone-pill">64+ Supported</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Zone 3C: Safe Pattern X-Ray & Findings -->
           <section class="card warnings-card" aria-labelledby="warnings-heading">
             <h2 id="warnings-heading" class="card-title">
               <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -175,28 +309,47 @@
                 <line x1="12" y1="9" x2="12" y2="13"></line>
                 <line x1="12" y1="17" x2="12.01" y2="17"></line>
               </svg>
-              Findings &amp; Warnings
+              Pattern X-Ray &amp; Warnings
             </h2>
 
-            <!-- Blocklist Alert -->
-            <div id="blocklist-alert" class="alert alert-danger hidden" role="alert">
-              <strong>⚠️ Common Password Detected</strong>
+            <!-- Safe Masked Segment X-Ray (zero raw password chars) -->
+            <div id="xray-section" class="xray-section">
+              <div class="xray-header">
+                <span class="xray-title">Masked Structural X-Ray <span class="xray-sub">(no characters shown)</span></span>
+              </div>
+              <div id="pattern-xray-bar" class="xray-bar" role="list" aria-label="Detected structural segments"></div>
+              <div id="pattern-xray-legend" class="xray-legend"></div>
+            </div>
+
+            <!-- Truncation notice (>256 code points) -->
+            <div id="truncation-notice" class="notice-info hidden">
+              Pattern estimation analyzed the first 256 characters; length and blocklist checked the full input.
+            </div>
+
+            <!-- Blocklist unavailable notice -->
+            <div id="blocklist-unavailable-notice" class="notice-info hidden">
+              Local common-password list could not be loaded; pattern estimation still completed safely.
+            </div>
+
+            <!-- Blocklist Alert (non-assertive so typing isn't interrupted) -->
+            <div id="blocklist-alert" class="alert alert-danger hidden">
+              <strong>Common Password Detected</strong>
               <p id="blocklist-message">This password appears in known breach lists.</p>
             </div>
 
             <!-- Pattern Findings -->
             <div id="pattern-findings" class="findings-list"></div>
 
-            <!-- General Warnings -->
+            <!-- Deduplicated Estimator Warnings -->
             <ul id="warning-list" class="warning-list"></ul>
 
             <!-- No Warnings State -->
             <p id="no-warnings" class="no-warnings hidden">
-              ✅ No specific weaknesses detected.
+              No specific weaknesses or predictable patterns detected.
             </p>
           </section>
 
-          <!-- Recommendations Card -->
+          <!-- Zone 3D: NIST-Aligned Recommendations -->
           <section class="card recommendations-card" aria-labelledby="rec-heading">
             <h2 id="rec-heading" class="card-title">
               <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -204,26 +357,56 @@
                 <line x1="12" y1="16" x2="12" y2="12"></line>
                 <line x1="12" y1="8" x2="12.01" y2="8"></line>
               </svg>
-              Recommendations
+              Actionable Recommendations
             </h2>
             <ul id="suggestion-list" class="suggestion-list"></ul>
             <p id="no-suggestions" class="no-suggestions hidden">
-              🎉 Great job! This password looks strong.
+              Great job — strong length and unpredictable structure!
             </p>
           </section>
         </div>
+
+        <!-- Always-Accessible 100% Local CSPRNG Passphrase Generator -->
+        <section class="card generator-card" aria-labelledby="generator-heading">
+          <div class="generator-header">
+            <div>
+              <h2 id="generator-heading" class="card-title">100% Local Passphrase Generator</h2>
+              <p class="card-description">Uses Web Crypto CSPRNG over the 7,776-word EFF Diceware list — generated in memory, never stored.</p>
+            </div>
+            <div class="generator-controls">
+              <div class="word-toggle" role="group" aria-label="Word count">
+                <button id="gen-words-4" type="button" class="toggle-chip active" aria-pressed="true">4 words (51.7 bits)</button>
+                <button id="gen-words-5" type="button" class="toggle-chip" aria-pressed="false">5 words (64.6 bits)</button>
+              </div>
+              <button id="gen-btn" type="button" class="btn-primary">Generate Passphrase</button>
+            </div>
+          </div>
+
+          <div id="gen-output-box" class="gen-output-box hidden">
+            <code id="gen-preview" class="gen-preview mono"></code>
+            <div class="gen-actions">
+              <button id="gen-test-btn" type="button" class="btn-secondary">Test in Analyzer</button>
+              <button id="gen-copy-btn" type="button" class="btn-secondary">Copy</button>
+            </div>
+          </div>
+          <p id="gen-status" class="gen-status" aria-live="polite"></p>
+        </section>
       </main>
 
-      <!-- Footer -->
+      <!-- Zone 4: Footer + Live Privacy Proof Strip -->
       <footer class="app-footer">
         <div class="footer-content">
+          <div id="privacy-proof-strip" class="privacy-proof-strip" role="status">
+            <span class="proof-pill"><span class="proof-dot" aria-hidden="true"></span><span id="privacy-network-count">0 External Network Requests</span></span>
+            <span class="proof-pill">0 Storage APIs</span>
+            <span class="proof-pill">RAM-Only Web Worker</span>
+          </div>
           <p>
             Built with
             <a href="https://github.com/zxcvbn-ts/zxcvbn" target="_blank" rel="noopener noreferrer">zxcvbn-ts</a>
             · Aligned with
             <a href="https://pages.nist.gov/800-63-4/sp800-63b.html" target="_blank" rel="noopener noreferrer">NIST SP 800-63B-4</a>
           </p>
-          <p class="footer-privacy">Zero network calls · Zero storage · Zero tracking · 100% client-side</p>
           <p class="footer-copy">&copy; 2026 White Devils — Cyber Hackathon PS-01</p>
         </div>
       </footer>

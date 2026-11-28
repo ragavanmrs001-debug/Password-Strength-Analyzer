@@ -115,6 +115,39 @@ describe('estimatePassword', () => {
       expect(item).not.toHaveProperty('token');
       expect(item).not.toHaveProperty('i');
       expect(item).not.toHaveProperty('j');
+      expect(item).not.toHaveProperty('subs');
+      expect(item).not.toHaveProperty('subDisplay');
+      expect(item).not.toHaveProperty('matchedWord');
+      expect(typeof item.length).toBe('number');
     }
+  });
+
+  // ── 256 code-point DoS guard & safe l33t metadata ──────────────────
+  it('bounds estimator input at 256 code points and exposes truncatedAt', () => {
+    const exact256 = 'a'.repeat(256);
+    const over256 = 'x'.repeat(300);
+
+    expect(estimatePassword(exact256).truncatedAt).toBeNull();
+    const resOver = estimatePassword(over256);
+    expect(resOver.truncatedAt).toBe(256);
+    const sumLen = resOver.sequence.reduce((acc, s) => acc + s.length, 0);
+    expect(sumLen).toBe(256);
+  });
+
+  it('slices long Unicode emoji strings on code-point boundaries without splitting surrogates', () => {
+    const emojis = '🔐'.repeat(260);
+    const result = estimatePassword(emojis);
+    expect(result.truncatedAt).toBe(256);
+    const sumLen = result.sequence.reduce((acc, s) => acc + s.length, 0);
+    expect(sumLen).toBe(256);
+  });
+
+  it('exposes safe l33t metadata for P@ssw0rd1! without revealing substitutions', () => {
+    const result = estimatePassword('P@ssw0rd1!');
+    expect(result.score).toBeLessThanOrEqual(2);
+    const leetSeg = result.sequence.find((s) => s.isLeet);
+    expect(leetSeg).toBeDefined();
+    expect(leetSeg.leetSubstitutionCount).toBeGreaterThanOrEqual(2);
+    expect(JSON.stringify(result.sequence)).not.toContain('P@ssw0rd');
   });
 });

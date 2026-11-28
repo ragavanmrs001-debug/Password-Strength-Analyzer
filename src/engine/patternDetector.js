@@ -19,14 +19,85 @@ const KEYBOARD_PATTERNS = [
   '1234',
 ];
 
-// Pre-compute reversed patterns for detection
+// Pre-compute reversed patterns for bidirectional detection
 const ALL_KEYBOARD_PATTERNS = [
   ...KEYBOARD_PATTERNS,
   ...KEYBOARD_PATTERNS.map((p) => p.split('').reverse().join('')),
 ];
 
-// Minimum substring length to trigger a keyboard-walk finding
 const MIN_WALK_LENGTH = 4;
+
+/**
+ * Find keyboard walk match spans (0-based half-open code-point ranges).
+ *
+ * @param {string} lower
+ * @returns {Array<[number, number]>}
+ */
+function findKeyboardWalkSpans(lower) {
+  const spans = [];
+  for (const pattern of ALL_KEYBOARD_PATTERNS) {
+    if (pattern.length < MIN_WALK_LENGTH) continue;
+
+    for (let len = Math.min(lower.length, pattern.length); len >= MIN_WALK_LENGTH; len--) {
+      for (let start = 0; start <= pattern.length - len; start++) {
+        const sub = pattern.slice(start, start + len);
+        let idx = lower.indexOf(sub);
+        while (idx !== -1) {
+          spans.push([idx, idx + sub.length]);
+          idx = lower.indexOf(sub, idx + 1);
+        }
+      }
+    }
+  }
+  return spans;
+}
+
+/**
+ * Detect ascending or descending code-point sequences outside keyboard walk spans,
+ * allowing passwords like "qwertyabcd" to flag both keyboard walk and sequence
+ * while avoiding double-flagging numeric row walks like "1234567890".
+ *
+ * @param {string} str
+ * @param {number} minLen
+ * @param {Array<[number, number]>} keyboardSpans
+ * @returns {boolean}
+ */
+function hasSequentialRunOutsideWalks(str, minLen, keyboardSpans) {
+  const chars = [...str];
+  if (chars.length < minLen) return false;
+
+  const isInsideKeyboardSpan = (startIdx, endIdx) =>
+    keyboardSpans.some(([ks, ke]) => startIdx >= ks && endIdx <= ke);
+
+  let ascCount = 1;
+  let descCount = 1;
+
+  for (let i = 1; i < chars.length; i++) {
+    const diff = chars[i].codePointAt(0) - chars[i - 1].codePointAt(0);
+
+    if (diff === 1) {
+      ascCount++;
+      descCount = 1;
+    } else if (diff === -1) {
+      descCount++;
+      ascCount = 1;
+    } else {
+      ascCount = 1;
+      descCount = 1;
+    }
+
+    if (ascCount >= minLen) {
+      const runStart = i - ascCount + 1;
+      if (!isInsideKeyboardSpan(runStart, i + 1)) return true;
+    }
+    if (descCount >= minLen) {
+      const runStart = i - descCount + 1;
+      if (!isInsideKeyboardSpan(runStart, i + 1)) return true;
+    }
+  }
+
+  return false;
+}
 
 /**
  * Detect custom patterns in the given password.
@@ -43,23 +114,8 @@ export function detectCustomPatterns(password) {
   const lower = password.toLowerCase();
 
   // ── 1. Keyboard walk detection ──────────────────────────────────────
-  let hasKeyboardWalk = false;
-  for (const pattern of ALL_KEYBOARD_PATTERNS) {
-    if (pattern.length < MIN_WALK_LENGTH) continue;
-
-    // Check all substrings of the pattern that are >= MIN_WALK_LENGTH
-    for (let len = Math.min(lower.length, pattern.length); len >= MIN_WALK_LENGTH; len--) {
-      for (let start = 0; start <= pattern.length - len; start++) {
-        const sub = pattern.slice(start, start + len);
-        if (lower.includes(sub)) {
-          hasKeyboardWalk = true;
-          break;
-        }
-      }
-      if (hasKeyboardWalk) break;
-    }
-    if (hasKeyboardWalk) break;
-  }
+  const keyboardSpans = findKeyboardWalkSpans(lower);
+  const hasKeyboardWalk = keyboardSpans.length > 0;
 
   if (hasKeyboardWalk) {
     findings.push({
@@ -71,8 +127,8 @@ export function detectCustomPatterns(password) {
     });
   }
 
-  // ── 2. Repeated character run (4+ identical in a row) ───────────────
-  const repeatRegex = /(.)\1{3,}/;
+  // ── 2. Repeated character run (4+ identical code points in a row) ───
+  const repeatRegex = /(.)\1{3,}/u;
   if (repeatRegex.test(password)) {
     findings.push({
       id: 'repeated-chars',
@@ -84,7 +140,7 @@ export function detectCustomPatterns(password) {
   }
 
   // ── 3. Sequential run (4+ ascending or descending) ──────────────────
-  if (!hasKeyboardWalk && hasSequentialRun(password, 4)) {
+  if (hasSequentialRunOutsideWalks(password, 4, keyboardSpans)) {
     findings.push({
       id: 'sequential-run',
       severity: 'medium',
@@ -95,8 +151,8 @@ export function detectCustomPatterns(password) {
   }
 
   // ── 4. All-same-character password ──────────────────────────────────
-  if (password.length >= 4 && new Set([...password]).size === 1) {
-    // Only add if not already covered by repeated-chars
+  const codePoints = [...password];
+  if (codePoints.length >= 4 && new Set(codePoints).size === 1) {
     if (!findings.some((f) => f.id === 'repeated-chars')) {
       findings.push({
         id: 'single-char',
@@ -108,33 +164,4 @@ export function detectCustomPatterns(password) {
   }
 
   return findings;
-}
-
-// ── Helper: detect ascending or descending char-code sequences ────────
-function hasSequentialRun(str, minLen) {
-  if (str.length < minLen) return false;
-
-  let ascCount = 1;
-  let descCount = 1;
-
-  for (let i = 1; i < str.length; i++) {
-    const diff = str.charCodeAt(i) - str.charCodeAt(i - 1);
-
-    if (diff === 1) {
-      ascCount++;
-      descCount = 1;
-    } else if (diff === -1) {
-      descCount++;
-      ascCount = 1;
-    } else {
-      ascCount = 1;
-      descCount = 1;
-    }
-
-    if (ascCount >= minLen || descCount >= minLen) {
-      return true;
-    }
-  }
-
-  return false;
 }

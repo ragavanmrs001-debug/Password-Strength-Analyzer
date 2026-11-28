@@ -100,4 +100,16 @@ describe('detectCustomPatterns', () => {
       expect(typeof f.message).toBe('string');
     }
   });
+
+  it('detects repeated surrogate-pair Unicode emoji runs as repeated-chars', () => {
+    const findings = detectCustomPatterns('🔐🔐🔐🔐');
+    expect(findings.some((f) => f.id === 'repeated-chars')).toBe(true);
+    expect(findings.some((f) => f.id === 'single-char')).toBe(false);
+  });
+
+  it('detects both keyboard-walk and sequential-run when distinct segments appear', () => {
+    const findings = detectCustomPatterns('qwertyabcd');
+    expect(findings.some((f) => f.id === 'keyboard-walk')).toBe(true);
+    expect(findings.some((f) => f.id === 'sequential-run')).toBe(true);
+  });
 });

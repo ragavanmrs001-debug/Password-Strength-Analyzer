@@ -16,15 +16,15 @@ Analyses password strength **entirely in the browser** using pattern-aware intel
 
 | Feature | Detail |
 |---|---|
-| **Pattern-aware estimator** | Detects dictionary words, dates, keyboard walks, repetitions, and sequences |
-| **Local common-password blocklist** | Top 10,000 from [SecLists](https://github.com/danielmiessler/SecLists) — zero API calls |
-| **Custom pattern detection** | QWERTY keyboard walks, repeated chars, sequential runs |
-| **0–100 display score** | Mapped from zxcvbn-ts 0–4, blocklist-capped at 15 |
-| **4 attack-time scenarios** | Online throttled, online unthrottled, offline slow hash, offline fast hash |
-| **NIST-aligned recommendations** | Encourages length & uniqueness over forced symbols |
-| **100% privacy** | Zero network calls, zero storage, zero tracking |
-| **Web Worker architecture** | UI never freezes, even on 100+ character inputs |
-| **Responsive & accessible** | Mobile-first, keyboard navigable, screen-reader friendly |
+| **Old Rules vs. Modern NIST Comparison** | Exposes `"false-strong"` traps (`P@ssw0rd1!`) and `"false-weak"` rejections (`correct horse battery staple coffee`) side-by-side |
+| **Naive vs. Pattern-Aware Entropy Check** | Visualizes brute-force charset math alongside real pattern-aware guess bits (`overestimationBits` delta) |
+| **Safe Pattern X-Ray** | Masked proportional bar & legend showing structural segments (`dictionary`, `l33t`, `spatial`, `repeat`, `sequence`) with **zero raw characters leaked** |
+| **1-Click Live Demo Scenarios** | Instant demo pills (`P@ssw0rd1!`, `123456`, `qwertyuiop`, `Long Passphrase`) + live Unicode code-point length tracker |
+| **100% Local CSPRNG Passphrase Generator** | Web Crypto (`crypto.getRandomValues` + rejection sampling) over the 7,776-word EFF Diceware list |
+| **Local common-password blocklist** | Top 10,000 from [SecLists](https://github.com/danielmiessler/SecLists) — zero API calls, `import.meta.env.BASE_URL` aware |
+| **NIST SP 800-63B-4 Compliance** | Tracks `<8`, `8–14 MFA Min`, `15+ Single-Factor Ready`, and `64+ Long Passphrase` tiers without symbol penalties |
+| **100% Privacy & Zero External Calls** | Strict CSP (`font-src 'self'`, `connect-src 'self'`), live `performance.getEntriesByType('resource')` proof strip, RAM-only Web Worker |
+| **WCAG 2.2 AA Accessible** | Verified text/UI contrast, `>=44×44px` tap targets, polite `aria-live` status, and mobile-first layout |
 
 ---
 
@@ -33,17 +33,18 @@ Analyses password strength **entirely in the browser** using pattern-aware intel
 ### Prerequisites
 - **Node.js** ≥ 18 and **npm** ≥ 9
 
-### Setup
+### Setup & One-Command Run
 ```bash
 git clone https://github.com/ragavanmrs001-debug/Password-Strength-Analyzer.git
 cd Password-Strength-Analyzer
-npm install
+./run.sh
 ```
 
-### Development
+### Development Commands
 ```bash
+npm install          # Install dependencies
 npm run dev          # Start dev server (hot reload)
-npm test             # Run all tests (Vitest)
+npm test             # Run all 111 tests (Vitest)
 npm run test:watch   # Watch mode
 npm run build        # Production build → dist/
 npm run preview      # Preview production build
@@ -54,41 +55,43 @@ npm run preview      # Preview production build
 ## 🏗 Architecture
 
 ```
-password-analyzer/
-├── index.html                        # Semantic HTML entry point
+Password-Strength-Analyzer/
+├── index.html                        # Semantic HTML + strict CSP + demo/generator UI
 ├── package.json                      # Dependencies & scripts
 ├── vite.config.js                    # Vite + Vitest + Worker config
+├── run.sh                            # One-command launcher (install + open browser)
 ├── public/
 │   └── data/
 │       ├── common-passwords.txt      # Top 10K SecLists blocklist
 │       └── keyboard-patterns.json    # Documented QWERTY patterns
 ├── src/
-│   ├── main.js                       # Entry: Worker boot + debounce
+│   ├── main.js                       # Entry: Worker boot, debounce & stale-request guard
 │   ├── engine/
-│   │   ├── estimator.js              # zxcvbn-ts wrapper (Member 2)
-│   │   ├── blocklist.js              # Local blocklist Set (Member 3)
-│   │   ├── patternDetector.js        # Custom pattern checks (Member 3)
-│   │   ├── scoring.js                # 0–100 mapping + cap (Member 4)
-│   │   ├── recommendations.js        # Warnings + advice (Member 4)
-│   │   └── analyze.js                # Integration hub (Member 5)
+│   │   ├── estimator.js              # zxcvbn-ts wrapper + 256 code-point DoS guard (Member 2)
+│   │   ├── blocklist.js              # Local blocklist Set + BASE_URL support (Member 3)
+│   │   ├── patternDetector.js        # Custom Unicode-safe pattern checks (Member 3)
+│   │   ├── scoring.js                # 0–100 map, blocklist cap, Legacy vs NIST & entropy (Member 4)
+│   │   ├── recommendations.js        # Deduplicated warnings + NIST advice (Member 4)
+│   │   ├── passphraseGenerator.js    # Web Crypto EFF Diceware generator (Member 4/5)
+│   │   └── analyze.js                # Integration hub & masked patternBreakdown (Member 5)
 │   ├── workers/
-│   │   └── analyzer.worker.js        # Off-main-thread analysis
+│   │   └── analyzer.worker.js        # Off-main-thread Web Worker
 │   ├── ui/
-│   │   ├── dashboard.js              # Input controls (Member 1)
-│   │   └── renderer.js               # DOM updates (Member 1)
+│   │   ├── dashboard.js              # Input controls, presets, generator & length pill (Member 1)
+│   │   └── renderer.js               # Safe textContent DOM updates + privacy proof (Member 1)
 │   └── styles/
-│       └── main.css                  # Dark-theme responsive UI
+│       └── main.css                  # WCAG 2.2 AA responsive dark-theme UI
 ├── tests/
-│   ├── estimator.test.js             # Estimator unit tests
-│   ├── blocklist.test.js             # Blocklist unit tests
-│   ├── patterns.test.js              # Pattern detection tests
-│   ├── scoring.test.js               # Scoring & recommendations tests
-│   └── integration.test.js           # End-to-end pipeline tests
-├── .github/
-│   └── workflows/
-│       ├── ci.yml                    # CI: lint, test, build (Node 18/20/22)
-│       └── deploy.yml                # Auto-deploy to GitHub Pages
-└── .gitignore
+│   ├── estimator.test.js             # Estimator + 256-cap + Unicode tests (17)
+│   ├── blocklist.test.js             # Local blocklist lookup tests (10)
+│   ├── patterns.test.js              # Custom pattern + emoji repeat tests (16)
+│   ├── scoring.test.js               # Scoring, Legacy vs NIST & entropy tests (44)
+│   ├── passphraseGenerator.test.js   # CSPRNG rejection-sampling & fail-closed tests (6)
+│   └── integration.test.js           # Pipeline, Worker guard, DOM, CSP & privacy audit (18)
+└── .github/
+    └── workflows/
+        ├── ci.yml                    # CI: test & build (Node 18/20/22)
+        └── deploy.yml                # Auto-deploy to GitHub Pages
 ```
 
 ---
@@ -120,12 +123,12 @@ When a password matches the Top-10K common password list, the display score is *
 
 ## 🔒 Privacy Guarantees
 
-- ✅ Zero network requests with the password
+- ✅ Zero external font or API requests (`font-src 'self'`, `connect-src 'self'`)
+- ✅ Live Resource Proof Strip verifying `0 External Network Requests`
 - ✅ Zero `localStorage` / `sessionStorage` / `IndexedDB` / cookie storage
 - ✅ Zero `console.log(password)` anywhere in codebase
-- ✅ Raw password never appears in the result object
-- ✅ Content Security Policy (CSP) blocks all external connections
-- ✅ Blocklist fetched once from same-origin (`/data/common-passwords.txt`)
+- ✅ Raw password and `zxcvbn` matched tokens never appear in worker results or Pattern X-Ray DOM
+- ✅ Blocklist fetched once from same-origin (`data/common-passwords.txt`)
 
 ---
 
@@ -147,26 +150,13 @@ When a password matches the Top-10K common password list, the display score is *
 
 | Test File | Module | Tests |
 |---|---|:-:|
-| `estimator.test.js` | Core zxcvbn-ts wrapper | 14 |
+| `estimator.test.js` | Core zxcvbn-ts wrapper + 256 code-point bound | 17 |
 | `blocklist.test.js` | Local blocklist lookup | 10 |
-| `patterns.test.js` | Custom pattern detection | 14 |
-| `scoring.test.js` | Score mapping + recommendations | 35 |
-| `integration.test.js` | Pipeline, Worker controller, UI DOM & Privacy audit | 19 |
-| **Total** | | **92** |
-
----
-
-## 🛠 Technology Stack
-
-| Layer | Technology |
-|---|---|
-| Build | [Vite](https://vite.dev/) 6 |
-| Language | Vanilla JavaScript (ES2022) |
-| Estimator | [@zxcvbn-ts/core](https://github.com/zxcvbn-ts/zxcvbn) 3.x |
-| Testing | [Vitest](https://vitest.dev/) 3 + jsdom |
-| CI/CD | GitHub Actions (Node 18/20/22) |
-| Hosting | GitHub Pages (HTTPS) |
-| Design | CSS Custom Properties, Mobile-first |
+| `patterns.test.js` | Custom pattern & Unicode detection | 16 |
+| `scoring.test.js` | Score mapping, Legacy vs NIST, entropy & advice | 44 |
+| `passphraseGenerator.test.js` | CSPRNG rejection sampling & fail-closed behavior | 6 |
+| `integration.test.js` | Pipeline, Worker controller, DOM, CSP & privacy audit | 18 |
+| **Total** | | **111** |
 
 ---
 
@@ -174,23 +164,14 @@ When a password matches the Top-10K common password list, the display score is *
 
 | Member | Role | Key Files |
 |---|---|---|
-| **Member 1** | Frontend & UX Dashboard | `index.html`, `ui/*`, `styles/*` |
-| **Member 2** | Core Estimator (zxcvbn-ts) | `engine/estimator.js` |
+| **Member 1** | Frontend & UX Dashboard (WCAG 2.2 AA) | `index.html`, `ui/*`, `styles/*` |
+| **Member 2** | Core Estimator (`zxcvbn-ts` + DoS guard) | `engine/estimator.js` |
 | **Member 3** | Blocklist & Pattern Detection | `engine/blocklist.js`, `engine/patternDetector.js`, `public/data/*` |
-| **Member 4** | Scoring & Recommendations | `engine/scoring.js`, `engine/recommendations.js` |
-| **Member 5** | Team Lead, Integration & QA | `main.js`, `engine/analyze.js`, `workers/*`, CI/CD |
+| **Member 4** | Scoring, NIST Comparison & Generator | `engine/scoring.js`, `engine/recommendations.js`, `engine/passphraseGenerator.js` |
+| **Member 5** | Team Lead, Integration & QA | `main.js`, `engine/analyze.js`, `workers/*`, `run.sh`, CI/CD |
 
 ---
 
 ## 📄 License
 
 [MIT](LICENSE) © 2026 Team White Devils
-
----
-
-## 🏆 Hackathon Notes
-
-- **Problem Statement:** PS-01 — Password Strength Analysis
-- **Standards:** NIST SP 800-63B-4 aligned
-- **Privacy:** 100% client-side, verifiable via browser DevTools (Network / Storage / Console)
-- **Limitations:** Strength score is a model-based index, not a safety guarantee. No server-side verification.

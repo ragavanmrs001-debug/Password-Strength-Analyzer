@@ -6,7 +6,14 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { toDisplayScore, getCategory, toEstimatedGuessBits } from '../src/engine/scoring.js';
+import {
+  toDisplayScore,
+  getCategory,
+  toEstimatedGuessBits,
+  computeCompositionMetrics,
+  evaluateLegacyPolicy,
+  evaluateNistCompliance,
+} from '../src/engine/scoring.js';
 import { buildWarnings, buildRecommendations } from '../src/engine/recommendations.js';
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -206,5 +213,86 @@ describe('buildRecommendations', () => {
     });
     const unique = new Set(recs);
     expect(unique.size).toBe(recs.length);
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════
+// computeCompositionMetrics
+// ═══════════════════════════════════════════════════════════════════════
+describe('computeCompositionMetrics', () => {
+  it('returns empty metrics for empty input', () => {
+    const c = computeCompositionMetrics('');
+    expect(c.length).toBe(0);
+    expect(c.charsetPoolSize).toBe(0);
+    expect(c.naiveEntropyBits).toBe(0);
+  });
+
+  it('computes accurate metrics and overestimationBits for P@ssw0rd1!', () => {
+    const c = computeCompositionMetrics('P@ssw0rd1!', 15);
+    expect(c.length).toBe(10);
+    expect(c.hasLower).toBe(true);
+    expect(c.hasUpper).toBe(true);
+    expect(c.hasDigit).toBe(true);
+    expect(c.hasSymbol).toBe(true);
+    expect(c.charsetPoolSize).toBe(94);
+    expect(c.naiveEntropyBits).toBeGreaterThan(60);
+    expect(c.overestimationBits).toBeGreaterThan(40);
+  });
+
+  it('does not falsely classify accented or Cyrillic letters as symbols', () => {
+    const c = computeCompositionMetrics('безопасный café', 50);
+    expect(c.hasSymbol).toBe(false);
+    expect(c.hasWhitespace).toBe(true);
+    expect(c.hasUnicode).toBe(true);
+    expect(c.wordCount).toBe(2);
+  });
+
+  it('counts Unicode emojis by code points rather than UTF-16 code units', () => {
+    const c = computeCompositionMetrics('🔐'.repeat(15), 20);
+    expect(c.length).toBe(15);
+    expect(c.hasSymbol).toBe(true);
+    expect(c.hasUnicode).toBe(true);
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════
+// evaluateLegacyPolicy & evaluateNistCompliance
+// ═══════════════════════════════════════════════════════════════════════
+describe('evaluateLegacyPolicy', () => {
+  it('flags false-strong when all 5 legacy rules pass yet display score is weak', () => {
+    const comp = computeCompositionMetrics('P@ssw0rd1!', 15);
+    const res = evaluateLegacyPolicy(comp, 25, false);
+    expect(res.passesLegacyPolicy).toBe(true);
+    expect(res.passedCount).toBe(5);
+    expect(res.mismatchType).toBe('false-strong');
+  });
+
+  it('flags false-weak when legacy rules reject a strong passphrase', () => {
+    const comp = computeCompositionMetrics('correct horse battery staple coffee', 80);
+    const res = evaluateLegacyPolicy(comp, 100, false);
+    expect(res.passesLegacyPolicy).toBe(false);
+    expect(res.mismatchType).toBe('false-weak');
+  });
+
+  it('flags aligned-weak when both legacy and modern agree weak', () => {
+    const comp = computeCompositionMetrics('123456', 2);
+    const res = evaluateLegacyPolicy(comp, 0, true);
+    expect(res.mismatchType).toBe('aligned-weak');
+  });
+
+  it('flags aligned-strong when both legacy and modern agree strong', () => {
+    const comp = computeCompositionMetrics('Correct Horse Battery 99!', 95);
+    const res = evaluateLegacyPolicy(comp, 100, false);
+    expect(res.mismatchType).toBe('aligned-strong');
+  });
+});
+
+describe('evaluateNistCompliance', () => {
+  it('classifies all four NIST SP 800-63B-4 length tiers accurately', () => {
+    expect(evaluateNistCompliance(5, false).benchmarkTier).toBe('below-mfa-min');
+    expect(evaluateNistCompliance(10, false).benchmarkTier).toBe('mfa-only-length');
+    expect(evaluateNistCompliance(15, false).benchmarkTier).toBe('single-factor-ready');
+    expect(evaluateNistCompliance(64, false).benchmarkTier).toBe('long-passphrase');
+    expect(evaluateNistCompliance(20, true).passesBlocklist).toBe(false);
   });
 });
