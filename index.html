@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Industry-grade password strength analyzer — 100% local, zero network calls, NIST SP 800-63B-4 aligned" />
+    <meta name="theme-color" content="#0f172a" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self'; worker-src 'self' blob:; connect-src 'self';" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔐</text></svg>" />
+    <title>Password Strength Analyzer</title>
+  </head>
+  <body>
+    <!-- Skip-to-content link for keyboard/screen-reader users -->
+    <a href="#password-input" class="skip-link">Skip to password input</a>
+
+    <div id="app">
+      <!-- Header -->
+      <header class="app-header">
+        <div class="header-content">
+          <div class="logo-group">
+            <span class="logo-icon" aria-hidden="true">🔐</span>
+            <div>
+              <h1 class="app-title">Password Strength Analyzer</h1>
+              <p class="app-subtitle">Industry-Grade Security Assessment</p>
+            </div>
+          </div>
+          <div class="privacy-badge" role="status">
+            <span class="privacy-dot" aria-hidden="true"></span>
+            <span>100% Local — Your password never leaves your browser</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Content -->
+      <main class="main-content">
+        <!-- Password Input Section -->
+        <section class="card input-card" aria-labelledby="input-heading">
+          <h2 id="input-heading" class="card-title">Test Your Password</h2>
+          <p class="card-description">Enter any password to see a detailed strength analysis. Nothing is saved or transmitted.</p>
+
+          <div class="input-wrapper">
+            <label for="password-input" class="sr-only">Enter a password to test</label>
+            <input
+              id="password-input"
+              type="password"
+              class="password-input"
+              placeholder="Type or paste a password…"
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="off"
+              spellcheck="false"
+              aria-describedby="input-hint"
+            />
+            <button
+              id="toggle-visibility"
+              type="button"
+              class="btn-icon toggle-btn"
+              aria-label="Show password"
+              aria-pressed="false"
+            >
+              <svg id="icon-eye" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+              <svg id="icon-eye-off" class="icon hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                <line x1="1" y1="1" x2="23" y2="23"></line>
+              </svg>
+            </button>
+            <button
+              id="clear-btn"
+              type="button"
+              class="btn-icon clear-btn hidden"
+              aria-label="Clear password"
+            >
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          </div>
+          <p id="input-hint" class="input-hint">Supports any length (64+ chars), spaces, Unicode, and emojis</p>
+        </section>
+
+        <!-- Neutral Empty State -->
+        <section id="empty-state" class="card neutral-card">
+          <div class="neutral-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+          </div>
+          <h2 class="neutral-title">Ready to Analyze</h2>
+          <p class="neutral-text">Type a password above to see how strong it is, why, and how to improve it.</p>
+        </section>
+
+        <!-- Error State (hidden by default) -->
+        <section id="error-state" class="card error-card hidden" role="alert">
+          <div class="error-icon" aria-hidden="true">⚠️</div>
+          <h2 class="error-title">Analysis Unavailable</h2>
+          <p id="error-message" class="error-text">Something went wrong. Please try again.</p>
+        </section>
+
+        <!-- Results Container (hidden by default) -->
+        <div id="results-container" class="results-grid hidden">
+          <!-- Score Card -->
+          <section class="card score-card" aria-labelledby="score-heading">
+            <h2 id="score-heading" class="card-title">Strength Score</h2>
+            <div class="score-display">
+              <div class="score-meter-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Password strength">
+                <div id="score-meter-fill" class="score-meter-fill"></div>
+              </div>
+              <div class="score-info">
+                <span id="score-value" class="score-number">0</span>
+                <span class="score-separator">/</span>
+                <span class="score-max">100</span>
+              </div>
+              <div id="score-category" class="category-badge">—</div>
+            </div>
+            <div class="score-meta">
+              <div class="meta-item">
+                <span class="meta-label">Estimator Score</span>
+                <span id="estimator-score" class="meta-value">— / 4</span>
+              </div>
+              <div class="meta-item">
+                <span class="meta-label">Est. Guesses</span>
+                <span id="guess-count" class="meta-value mono">—</span>
+              </div>
+              <div class="meta-item">
+                <span class="meta-label">Guess Bits</span>
+                <span id="guess-bits" class="meta-value mono">—</span>
+              </div>
+            </div>
+            <p class="score-disclaimer">This score is a strength index based on pattern analysis — not a safety guarantee.</p>
+          </section>
+
+          <!-- Crack Times Card -->
+          <section class="card crack-card" aria-labelledby="crack-heading">
+            <h2 id="crack-heading" class="card-title">
+              <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+              </svg>
+              Attack Time Estimates
+            </h2>
+            <p class="card-description">How long it would take to crack under different attack scenarios:</p>
+            <div class="crack-grid">
+              <div class="crack-item">
+                <span class="crack-label">Online (rate-limited)</span>
+                <span id="crack-online-throttled" class="crack-value mono">—</span>
+              </div>
+              <div class="crack-item">
+                <span class="crack-label">Online (no throttling)</span>
+                <span id="crack-online-unthrottled" class="crack-value mono">—</span>
+              </div>
+              <div class="crack-item">
+                <span class="crack-label">Offline (slow hash)</span>
+                <span id="crack-offline-slow" class="crack-value mono">—</span>
+              </div>
+              <div class="crack-item">
+                <span class="crack-label">Offline (fast hash)</span>
+                <span id="crack-offline-fast" class="crack-value mono">—</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Warnings Card -->
+          <section class="card warnings-card" aria-labelledby="warnings-heading">
+            <h2 id="warnings-heading" class="card-title">
+              <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                <line x1="12" y1="9" x2="12" y2="13"></line>
+                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+              </svg>
+              Findings &amp; Warnings
+            </h2>
+
+            <!-- Blocklist Alert -->
+            <div id="blocklist-alert" class="alert alert-danger hidden" role="alert">
+              <strong>⚠️ Common Password Detected</strong>
+              <p id="blocklist-message">This password appears in known breach lists.</p>
+            </div>
+
+            <!-- Pattern Findings -->
+            <div id="pattern-findings" class="findings-list"></div>
+
+            <!-- General Warnings -->
+            <ul id="warning-list" class="warning-list"></ul>
+
+            <!-- No Warnings State -->
+            <p id="no-warnings" class="no-warnings hidden">
+              ✅ No specific weaknesses detected.
+            </p>
+          </section>
+
+          <!-- Recommendations Card -->
+          <section class="card recommendations-card" aria-labelledby="rec-heading">
+            <h2 id="rec-heading" class="card-title">
+              <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="16" x2="12" y2="12"></line>
+                <line x1="12" y1="8" x2="12.01" y2="8"></line>
+              </svg>
+              Recommendations
+            </h2>
+            <ul id="suggestion-list" class="suggestion-list"></ul>
+            <p id="no-suggestions" class="no-suggestions hidden">
+              🎉 Great job! This password looks strong.
+            </p>
+          </section>
+        </div>
+      </main>
+
+      <!-- Footer -->
+      <footer class="app-footer">
+        <div class="footer-content">
+          <p>
+            Built with
+            <a href="https://github.com/zxcvbn-ts/zxcvbn" target="_blank" rel="noopener noreferrer">zxcvbn-ts</a>
+            · Aligned with
+            <a href="https://pages.nist.gov/800-63-4/sp800-63b.html" target="_blank" rel="noopener noreferrer">NIST SP 800-63B-4</a>
+          </p>
+          <p class="footer-privacy">Zero network calls · Zero storage · Zero tracking · 100% client-side</p>
+          <p class="footer-copy">&copy; 2026 White Devils — Cyber Hackathon PS-01</p>
+        </div>
+      </footer>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
