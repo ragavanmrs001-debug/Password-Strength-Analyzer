@@ -172,6 +172,8 @@ When a password matches the Top-10K common password list, the display score is *
 
 ---
 
-## 📄 License
+## 📄 Documentation & License
 
-[MIT](LICENSE) © 2026 Team White Devils
+- [Software Requirements Specification (SRS)](./SRS.md)
+- [5-Member Implementation Plan & Architecture](./IMPLEMENTATION_PLAN.md)
+- [MIT License](LICENSE) © 2026 Team White Devils
