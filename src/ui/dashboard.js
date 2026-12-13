@@ -176,6 +176,29 @@ export function initDashboard({ requestAnalysis }) {
     }
   });
 
+  // ── Advanced details toggle ─────────────────────────────────────────
+  const advancedToggle = document.getElementById('advanced-toggle');
+  const resultsContainer = document.getElementById('results-container');
+
+  advancedToggle?.addEventListener('click', () => {
+    const expanded = advancedToggle.getAttribute('aria-expanded') === 'true';
+    const next = !expanded;
+    advancedToggle.setAttribute('aria-expanded', String(next));
+    advancedToggle.textContent = next ? 'Hide advanced details' : 'Show advanced details';
+    resultsContainer?.classList.toggle('show-advanced', next);
+  });
+
+  // ── Verdict CTA → jump to the passphrase generator ──────────────────
+  const verdictGenerateBtn = document.getElementById('verdict-generate-btn');
+  verdictGenerateBtn?.addEventListener('click', () => {
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    document.getElementById('generator-heading')?.scrollIntoView?.({
+      behavior: reduceMotion ? 'auto' : 'smooth',
+      block: 'start',
+    });
+    document.getElementById('gen-btn')?.focus();
+  });
+
   // ── Initial state ───────────────────────────────────────────────────
   updateLengthPill('');
   renderNeutralState();

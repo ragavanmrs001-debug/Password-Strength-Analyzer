@@ -14,6 +14,8 @@ const els = {
   get errorState() { return $('error-state'); },
   get errorMessage() { return $('error-message'); },
   get results() { return $('results-container'); },
+  get verdictBanner() { return $('verdict-banner'); },
+  get verdictSentence() { return $('verdict-sentence'); },
   get a11yStatus() { return $('a11y-status'); },
   get scoreFill() { return $('score-meter-fill'); },
   get scoreValue() { return $('score-value'); },
@@ -76,12 +78,35 @@ const NIST_TIER_LABELS = {
   'long-passphrase': '64+ (Long passphrase)',
 };
 
-function formatGuesses(guesses) {
+const VERDICT_SENTENCES = {
+  'Very Weak': "Don't use this password. It could be guessed almost instantly.",
+  Weak: 'This password is weak. Change it before using it on any account.',
+  Medium: 'This password is okay-ish, but a longer passphrase would be safer.',
+  Strong: 'This password is strong. A bit longer would be even safer.',
+  'Very Strong': 'This password looks very strong. Keep it unique to one account.',
+};
+
+function formatGuessesHuman(guesses) {
   if (guesses === 0 || guesses == null) return '—';
-  if (guesses >= 1e15) return guesses.toExponential(2);
-  if (guesses >= 1e6) return `${(guesses / 1e6).toFixed(1)}M`;
-  if (guesses >= 1e3) return `${(guesses / 1e3).toFixed(1)}K`;
+  if (guesses >= 1e15) return `about ${(guesses / 1e15).toFixed(1)} quadrillion`;
+  if (guesses >= 1e12) return `about ${(guesses / 1e12).toFixed(1)} trillion`;
+  if (guesses >= 1e9) return `about ${(guesses / 1e9).toFixed(1)} billion`;
+  if (guesses >= 1e6) return `about ${(guesses / 1e6).toFixed(1)} million`;
+  if (guesses >= 1e3) return `about ${(guesses / 1e3).toFixed(1)} thousand`;
   return String(guesses);
+}
+
+function renderVerdict(result) {
+  if (!els.verdictSentence) return;
+
+  const isCommon = Boolean(result.blocklist?.matched);
+  els.verdictSentence.textContent = isCommon
+    ? "Don't use this password. It appears in a list of the most common passwords."
+    : VERDICT_SENTENCES[result.category] ?? VERDICT_SENTENCES.Medium;
+
+  if (els.verdictBanner) {
+    els.verdictBanner.dataset.category = result.category;
+  }
 }
 
 function formatSegmentLabel(seg) {
@@ -322,6 +347,8 @@ export function renderAnalysis(result) {
   els.scoreCategory.textContent = result.category;
   els.scoreCategory.dataset.category = result.category;
 
+  renderVerdict(result);
+
   const track = els.scoreFill.parentElement;
   if (track) {
     track.setAttribute('aria-valuenow', String(result.score));
@@ -330,7 +357,7 @@ export function renderAnalysis(result) {
 
   // ── Estimator metadata ──────────────────────────────────────────────
   els.estimatorScore.textContent = `${result.estimator.score} / 4`;
-  els.guessCount.textContent = formatGuesses(result.estimator.guesses);
+  els.guessCount.textContent = formatGuessesHuman(result.estimator.guesses);
   els.guessBits.textContent =
     result.guessBits != null ? `${result.guessBits} bits` : '—';
 
@@ -425,15 +452,17 @@ export function renderAnalysis(result) {
 
   // ── Polite screen-reader summary ────────────────────────────────────
   if (els.a11yStatus) {
+    const lead = result.blocklist?.matched
+      ? "Don't use this password. It is a common password."
+      : VERDICT_SENTENCES[result.category] ?? '';
     const extras = [];
-    if (result.blocklist?.matched) extras.push('common password detected');
     if (result.legacyAudit?.mismatchType === 'false-strong') {
       extras.push('legacy rules pass but pattern analysis rates it weak');
     } else if (result.legacyAudit?.mismatchType === 'false-weak') {
       extras.push('legacy rules reject it but NIST strength is strong');
     }
-    const suffix = extras.length > 0 ? `: ${extras.join(', ')}` : '';
-    els.a11yStatus.textContent = `Strength ${result.score} out of 100, ${result.category}${suffix}.`;
+    const suffix = extras.length > 0 ? ` (${extras.join('; ')})` : '';
+    els.a11yStatus.textContent = `${lead} Strength ${result.score} out of 100, ${result.category}${suffix}.`;
   }
 
   renderPrivacyProof();

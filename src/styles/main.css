@@ -489,6 +489,104 @@ body {
   to { opacity: 1; transform: translateY(0); }
 }
 
+/* --- Plain-language verdict banner --- */
+.verdict-card {
+  border-color: var(--color-accent);
+  background: linear-gradient(135deg, var(--color-surface) 0%, var(--color-surface-elevated) 100%);
+}
+
+.verdict-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.875rem;
+}
+
+.verdict-icon {
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  color: var(--color-accent);
+}
+
+.verdict-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.verdict-sentence {
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--color-text);
+}
+
+.verdict-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.verdict-trust {
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+#verdict-banner[data-category="Very Weak"] .verdict-icon { color: var(--color-very-weak); }
+#verdict-banner[data-category="Weak"] .verdict-icon { color: var(--color-weak); }
+#verdict-banner[data-category="Medium"] .verdict-icon { color: var(--color-medium); }
+#verdict-banner[data-category="Strong"] .verdict-icon { color: var(--color-strong); }
+#verdict-banner[data-category="Very Strong"] .verdict-icon { color: var(--color-very-strong); }
+
+/* --- Progressive disclosure (simple view by default) --- */
+.results-grid:not(.show-advanced) .advanced-only {
+  display: none !important;
+}
+
+.advanced-toggle {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+
+/* --- No-JS notice & plain-language glossary --- */
+.noscript-banner {
+  margin: 1rem auto;
+  max-width: var(--max-width);
+  padding: 1rem 1.25rem;
+  background: var(--color-danger-bg);
+  border: 1px solid var(--color-danger-border);
+  color: var(--color-danger-text);
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+}
+
+.glossary-details summary {
+  cursor: pointer;
+  color: var(--color-link);
+  font-weight: 600;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+
+.glossary-list {
+  margin-top: 0.75rem;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.glossary-list dt {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.glossary-list dd {
+  margin: 0.125rem 0 0;
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+
 /* --- Zone 2A: Score & Entropy Panel --- */
 .score-display {
   display: flex;
@@ -1259,6 +1357,7 @@ body {
     grid-template-columns: 1fr 1fr;
   }
 
+  .verdict-card,
   .score-card,
   .comparison-card,
   .warnings-card,
