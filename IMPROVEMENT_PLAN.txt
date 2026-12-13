@@ -1,0 +1,259 @@
+PASSWORD STRENGTH ANALYZER — FILE-BY-FILE IMPROVEMENT PLAN
+==========================================================
+Goal: Make the app friendly for non-technical (everyday) users while
+keeping the existing engineering/security quality. No features removed;
+technical content is kept but moved behind an "Advanced" toggle.
+
+Guiding principles
+------------------
+1. Plain language first, jargon second (or hidden).
+2. One clear "what to do next" action, shown early.
+3. Numbers translated into human meaning ("cracked instantly").
+4. Reassurance about privacy stated in simple words.
+5. Reduce visual overload; use progressive disclosure.
+6. Keep WCAG 2.2 AA and the 100% local / zero-tracking guarantees intact.
+
+Suggested implementation order
+-----------------------------
+Phase 1 (highest impact): index.html + renderer.js + main.css
+Phase 2: dashboard.js + main.js (fallback, a11y counter)
+Phase 3: scoring.js + recommendations.js (plain wording)
+Phase 4: tests + README/docs
+
+------------------------------------------------------------
+1) index.html
+------------------------------------------------------------
+Purpose: Add a simple default view and a top "bottom-line" verdict.
+
+Changes:
+- Add a new prominent "verdict banner" section at the TOP of #results-container,
+  above the current score card. It contains:
+    * A large icon + one plain sentence (e.g. "Don't use this password —
+      it could be guessed almost instantly.").
+    * A single primary action button: "Generate a safer passphrase"
+      (scrolls to / triggers the generator).
+    * A short trust line: "Your password never leaves this page. It is
+      not saved or sent anywhere."
+- Add an "Advanced details" toggle (button, aria-expanded) that shows/hides
+  the technical cards: Entropy Reality Check, Old-vs-NIST internals,
+  Model Guess Bits, Charset Pool, Pattern X-Ray.
+  Default = collapsed (simple view). Wrap those cards in a container
+  with a class like "advanced-only" controlled by aria-expanded.
+- Rename user-facing headings to friendlier text, keeping the technical
+  name as a smaller subtitle, e.g.:
+    * "Strength Verdict & Entropy Reality Check" -> "How strong is it?"
+    * "Old Rules vs. Modern NIST Reality" -> "Why old rules can mislead"
+    * "Attack Time Estimates" -> "How long to crack it"
+    * "Actionable Recommendations" -> "What to do next"
+- Remove aria-live from #input-length-pill (index.html ~line 46).
+  Leave the counter visible but silent to screen readers, OR keep it but
+  change to announce only on pause (handled in dashboard.js).
+- Move the recommendations card visually ABOVE the technical cards in
+  reading order (so the action comes early).
+- Add a <noscript> block: "This tool needs JavaScript to run. Turn it on
+  or try another browser."
+- Add small inline "What's this?" help via <abbr title="..."> or a
+  details/summary glossary at the bottom ("Words explained").
+- Keep existing CSP, favicon, skip-link, aria-live status region unchanged.
+
+Risks/Notes:
+- Moving DOM nodes may break IDs referenced in renderer.js — keep all
+  existing IDs intact, only add wrappers/containers.
+- The toggle must not hide the score itself (score stays visible).
+
+------------------------------------------------------------
+2) src/ui/renderer.js
+------------------------------------------------------------
+Purpose: Populate the new plain-language verdict and format numbers simply.
+
+Changes:
+- Add a function renderVerdict(result) that writes:
+    * a plain sentence based on score/category + blocklist/delta, e.g.:
+      score 0-19  -> "Don't use this — it's very easy to guess."
+      score 20-39 -> "Weak — change it before using it anywhere."
+      score 40-59 -> "Okay-ish, but a longer passphrase is safer."
+      score 60-79 -> "Good. A bit longer would be even safer."
+      score 80-100-> "Strong — this looks great."
+    * Uses ONLY textContent (never innerHTML) — keep XSS-safe pattern.
+- Add a formatGuessesHuman(guesses) helper to replace scientific notation:
+    e.g. 1e15 -> "about 1 quadrillion", 1.2M -> "about 1.2 million",
+    small -> "under a thousand". Use it where guess counts are shown.
+- Add a formatCrackTime(timeString) helper (or map known zxcvbn strings)
+  to friendlier wording like "instantly", "a few hours", "many years",
+  with the precise value as a tooltip/title (title attribute) for advanced.
+- Wire the "Advanced details" toggle visibility: expose a function or
+  let dashboard.js own the toggle and just call existing render functions.
+- Keep all existing secure DOM building; no innerHTML anywhere.
+- Update the a11y status text to lead with the plain verdict sentence,
+  then the score (currently score-first). e.g. "This password is weak.
+  Score 25 out of 100."
+
+Risks/Notes:
+- Existing tests in tests/integration.test.js assert certain text/IDs;
+  check assertions after edits and update only where wording changed.
+
+------------------------------------------------------------
+3) src/ui/dashboard.js
+------------------------------------------------------------
+Purpose: Add the advanced toggle, generator CTA link, and quiet counter.
+
+Changes:
+- Add toggle handler for the new "Advanced details" button:
+    * toggles aria-expanded, toggles a "hidden" class on advanced container,
+      updates button label ("Show advanced details" / "Hide advanced details").
+- Wire the new top "Generate a safer passphrase" button to call the same
+  logic as the generator's generate button (or scroll to generator card).
+- Length counter a11y: either keep #input-length-pill without aria-live, and
+  rely on the existing #a11y-status (which announces the settled verdict
+  after debounce). This prevents per-keystroke announcements.
+- No logic change to show/hide/clear/demo presets. Keep current behavior.
+
+Risks/Notes:
+- Preset/generator buttons already call applyPasswordValue; reuse it for
+  the new CTA to keep behavior consistent (updates clear button, analysis).
+
+------------------------------------------------------------
+4) src/main.js
+------------------------------------------------------------
+Purpose: Add graceful fallback when Web Workers are unavailable.
+
+Changes:
+- In the existing boot guard, add a fallback branch:
+    * If Worker is undefined but DOM exists: run analysis on the main thread
+      by importing analyzePassword and calling it directly, applying the same
+      debounce + latest-request guard via createAnalysisController
+      (postMessage replaced by a local async call that still uses requestId).
+    * If nothing is available, show a friendly unsupported message via
+      renderErrorState with a clearer message.
+- Keep the existing stale-request (requestId) protection in both paths.
+
+Risks/Notes:
+- Main-thread analysis may briefly block UI on huge inputs; document that
+  the fallback is best-effort and Worker remains the primary path.
+- Do not remove the cap (MAX_ESTIMATOR_CODEPOINTS) — it protects both paths.
+
+------------------------------------------------------------
+5) src/engine/scoring.js
+------------------------------------------------------------
+Purpose: Provide plain-language labels/data; no scoring math changes.
+
+Changes:
+- Add optional exported helpers (no behavior change to core scoring):
+    * getVerdictSentence(score, category, blocklistMatched) -> string
+    * (optional) getCategoryPlain(category) -> short friendly phrase
+- Keep toDisplayScore / getCategory / entropy math exactly as-is so the
+  112 tests and demo numbers do not change.
+- Do NOT change score bands, blocklist cap (15), or mapping.
+
+Risks/Notes:
+- Pure additive change to minimize test impact.
+
+------------------------------------------------------------
+6) src/engine/recommendations.js
+------------------------------------------------------------
+Purpose: Make advice wording simpler for everyday users.
+
+Changes:
+- Reword recommendation strings to plain language while keeping meaning, e.g.:
+    * "Use a longer passphrase of 15+ characters made of 4 or more
+       unrelated words..." -> "Make it longer: join 4+ unrelated words,
+       like 'purple mango river cloud'."
+    * "Use a unique password for every account..." -> "Use a different
+       password for each account and let a password manager remember them."
+- Keep the deduplication logic and NIST-alignment filtering unchanged.
+- Keep the exact-match test expectations in mind; update test strings only
+  if you intentionally change wording (tests/scoring.test.js references some).
+
+Risks/Notes:
+- Some tests may assert specific suggestion substrings — grep before editing.
+
+------------------------------------------------------------
+7) src/styles/main.css
+------------------------------------------------------------
+Purpose: Support the simple view and improve mobile readability.
+
+Changes:
+- Add styles for the new verdict banner (large, calm, high contrast,
+  strong primary CTA, visible focus ring).
+- Add .hidden / [aria-expanded] container styles for advanced section.
+- Ensure verdict is readable on mobile; consider compacting advanced cards.
+- Keep existing contrast tokens, 44px tap targets, and
+  @media (prefers-reduced-motion: reduce) rules intact.
+- Add a "leading verdict" spacing so the simple view has breathing room.
+
+Risks/Notes:
+- Do not rely on color alone for the verdict (icon + text required).
+- Re-check contrast ratios after new colors are introduced.
+
+------------------------------------------------------------
+8) src/engine/analyze.js
+------------------------------------------------------------
+Purpose: (Optional) pass through any new plain-language data.
+
+Changes:
+- Likely NO change needed. If the verdict is computed in renderer.js or
+  scoring.js, the existing Final Result Object already contains score,
+  category, blocklist, patterns, suggestions — enough for the plain view.
+- Only change if you decide to compute verdict text server-side (engine-side);
+  then add a "verdict" field WITHOUT removing any existing fields.
+
+Risks/Notes:
+- Keep the privacy rule: never include the raw password in the result.
+
+------------------------------------------------------------
+9) tests/  (update + add)
+------------------------------------------------------------
+Purpose: Keep 112 tests green and cover new UI behavior.
+
+Files to touch:
+- tests/integration.test.js
+    * Update any assertions tied to renamed headings/text.
+    * Add tests: advanced section hidden by default; aria-expanded toggles;
+      verdict banner shows a sentence for weak vs strong inputs.
+    * Add test: noscript presence / fallback message (static check optional).
+- tests/scoring.test.js
+    * Add tests for getVerdictSentence() mapping (0-19, 20-39, ...).
+    * Update expectation strings only if recommendation wording changed.
+- tests/ (optionally new) plain-language formatting tests for
+  formatGuessesHuman / formatCrackTime if exported.
+
+Risks/Notes:
+- Run: npm test (vitest) and npm run build before considering done.
+- Do not weaken existing privacy/CSP/static-audit tests.
+
+------------------------------------------------------------
+10) README.md  (and optionally SRS.md)
+------------------------------------------------------------
+Purpose: Document the new simple/advanced UX.
+
+Changes:
+- Add a short "Who is this for?" section: everyday users can use the simple
+  view; experts can open "Advanced details".
+- Mention the new plain verdict and top CTA.
+- Note the Worker fallback behavior.
+- Keep existing architecture, provenance, and privacy sections accurate.
+
+Risks/Notes:
+- Keep claims truthful (e.g., still 100% local; still zero tracking).
+
+------------------------------------------------------------
+Acceptance criteria (definition of done)
+------------------------------------------------------------
+- Default screen shows: plain verdict + score + one primary action button.
+- "Advanced details" is collapsed by default and toggles accessibly.
+- No scientific-notation guess counts in the simple view.
+- No per-keystroke screen-reader announcements from the length pill.
+- App shows friendly message (or works) when Web Workers are unavailable.
+- All existing IDs preserved; CSP and privacy guarantees unchanged.
+- npm test passes (112+ tests) and npm run build succeeds.
+- Mobile layout remains readable and contrast/tap-target rules hold.
+
+------------------------------------------------------------
+Out of scope (future ideas, not in this plan)
+------------------------------------------------------------
+- Side-by-side password comparison tool.
+- Password (not just passphrase) generator with symbol/digit options.
+- Multi-language / localization.
+- Before/after live improvement visualization.
+
+END OF PLAN
